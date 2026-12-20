@@ -18,6 +18,9 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
       - name: Build and upload site
         uses: withastro/action@v3
 
