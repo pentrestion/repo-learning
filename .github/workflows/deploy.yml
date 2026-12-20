@@ -23,6 +23,8 @@ jobs:
 
       - name: Build and upload site
         uses: withastro/action@v3
+        with:
+          node-version: 22
 
   deploy:
     needs: build
@@ -32,7 +34,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: \${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
