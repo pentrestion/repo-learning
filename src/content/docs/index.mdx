@@ -1,0 +1,41 @@
+---
+title: Repo School
+description: Learn GitHub, project structure, Git, and simple automation by doing.
+template: splash
+hero:
+  tagline: Build confidence with repositories, one friendly lesson at a time.
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+export const siteBase = import.meta.env.BASE_URL + (import.meta.env.BASE_URL.endsWith('/') ? '' : '/');
+
+Repo School is a hands-on path through the everyday skills behind GitHub projects. Learn what the files in a repository do, publish your first project safely, and see how a small GitHub Actions workflow can check your code.
+
+<p class="home-actions">
+	<a class="start-learning-link" href={`${siteBase}guides/repo-structures/`}>Start Learning <span aria-hidden="true">→</span></a>
+	<a class="inspector-link" href={`${siteBase}tools/repo-inspector/`}>Inspect a public repo</a>
+</p>
+
+## Your learning path
+
+Start with the anatomy of a project, then create and publish a repository of your own. Finish by exploring a browser-based coding playground and the automation that helps keep projects healthy.
+
+<CardGrid stagger>
+	<Card title="Anatomy of a Great GitHub Repo" icon="open-book" href={`${siteBase}guides/repo-structures/`}>
+		Compare web, Python, and open-source layouts. Learn what belongs in a project—and what can wait.
+	</Card>
+	<Card title="Create & Publish Your First Repo" icon="rocket" href={`${siteBase}guides/create-and-publish/`}>
+		Practice the essential Git commands, connect to GitHub, and safely publish your first commit.
+	</Card>
+	<Card title="Live Code & GitHub Actions" icon="rocket" href={`${siteBase}guides/running-code/`}>
+		Try JavaScript in your browser and understand a starter workflow that builds a project.
+	</Card>
+	<Card title="Live Repo Inspector" icon="document" href={`${siteBase}tools/repo-inspector/`}>
+		Browse the folders and files of a public GitHub repository without cloning it.
+	</Card>
+</CardGrid>
+
+<p class="home-note">
+	<strong>New to the jargon?</strong> Each lesson defines new terms as they appear. You can read in order or jump straight to a guide using the sidebar.
+</p>

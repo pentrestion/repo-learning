@@ -1,0 +1,89 @@
+---
+title: Anatomy of a Great GitHub Repo
+description: Learn how common project files and folders fit together.
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+
+export const siteBase = import.meta.env.BASE_URL + (import.meta.env.BASE_URL.endsWith('/') ? '' : '/');
+
+A **repository** (often shortened to *repo*) is a project’s home on GitHub. It holds the project files plus their history. There is no single perfect layout: choose folders that make your project easier to understand, not folders that merely look conventional.
+
+## A small web project
+
+<FileTree>
+- my-web-app/
+  - public/
+    - favicon.svg
+  - src/
+    - main.js
+    - styles.css
+  - index.html
+  - package.json
+  - README.md
+  - .gitignore
+</FileTree>
+
+- **`public/`** holds files served as-is, such as a favicon or a file that should keep its exact name.
+- **`src/`** is short for *source*: the code and styles you work on.
+- **`index.html`** is the page a browser opens first.
+- **`package.json`** describes a JavaScript project, including its scripts and dependencies (packages it uses).
+- **`README.md`** introduces the project and explains how to run it.
+- **`.gitignore`** lists files Git should leave out, such as generated output and local dependency folders.
+
+Small sites can have fewer files. Add build tools or more folders only when the project needs them.
+
+## A Python project
+
+<FileTree>
+- weather-tool/
+  - src/
+    - &lt;package&gt;/
+      - __init__.py
+      - forecast.py
+  - tests/
+    - test_forecast.py
+  - pyproject.toml
+  - README.md
+  - .gitignore
+</FileTree>
+
+- **`src/<package>/`** contains the importable Python package. Replace `<package>` with a meaningful name, such as `weather_tool`.
+- **`tests/`** contains checks that help confirm the code behaves as expected.
+- **`pyproject.toml`** is the modern place for Python project settings and tool configuration.
+- **`README.md`** and **`.gitignore`** serve the same purpose as in the web example.
+
+The `src/` layout helps separate installable application code from test and setup files; a tiny script may not need it.
+
+## A repository ready for contributors
+
+An **open-source** project makes its code available for others to use, study, or contribute to under a license.
+
+<FileTree>
+- sample-project/
+  - .github/
+    - workflows/
+      - ci.yml
+    - ISSUE_TEMPLATE/ (optional)
+    - PULL_REQUEST_TEMPLATE.md (optional)
+  - src/
+  - tests/
+  - README.md
+  - LICENSE
+  - .gitignore
+  - CONTRIBUTING.md
+</FileTree>
+
+- **`README.md`** tells visitors what the project does and how to get started.
+- **`LICENSE`** states how other people may use and share the code. Without a license, others do not automatically get permission to reuse it.
+- **`.gitignore`** keeps local-only or generated files out of version control.
+- **`CONTRIBUTING.md`** explains how to suggest changes, report bugs, or contribute code.
+- **`src/`** and **`tests/`** separate implementation from checks when that separation is useful.
+- **`.github/workflows/ci.yml`** describes a GitHub Actions check that can run automatically when code changes.
+- **Issue and pull-request templates** are optional prompts that help people provide useful details when reporting a problem or proposing a change.
+
+## Choose a structure that fits
+
+A useful repo is understandable, not large. Start with the files your project needs, explain how to use it, and add structure when real code or collaborators need it. Empty folders added “just in case” usually make a project harder to navigate.
+
+**Next:** <a href={`${siteBase}guides/create-and-publish/`}>Create & publish your first repo</a>, or <a href={`${siteBase}tools/repo-inspector/`}>inspect a public repository</a>.

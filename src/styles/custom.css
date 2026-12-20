@@ -1,0 +1,67 @@
+:root {
+	--sl-content-width: 52rem;
+}
+
+.hero {
+	padding-block: clamp(2rem, 8vw, 5rem);
+}
+
+.hero .tagline {
+	max-width: 42rem;
+}
+
+.home-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 1rem;
+	margin: 1.5rem 0 2rem;
+}
+
+.start-learning-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	border: 1px solid var(--sl-color-accent);
+	border-radius: 0.6rem;
+	padding: 0.8rem 1.1rem;
+	background: var(--sl-color-accent);
+	color: var(--sl-color-text-invert);
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.start-learning-link:hover {
+	background: var(--sl-color-accent-high);
+	color: var(--sl-color-text-invert);
+}
+
+.inspector-link {
+	font-weight: 650;
+}
+
+.sl-markdown-content .card {
+	height: 100%;
+	transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.sl-markdown-content .card:hover {
+	border-color: var(--sl-color-text-accent);
+	transform: translateY(-2px);
+}
+
+:focus-visible {
+	outline: 3px solid var(--sl-color-text-accent);
+	outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+	}
+}

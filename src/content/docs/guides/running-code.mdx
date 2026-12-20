@@ -1,0 +1,63 @@
+---
+title: Live Code & GitHub Actions
+description: Try JavaScript in a browser and learn a starter CI workflow.
+---
+
+import StackBlitzEmbed from '../../../components/StackBlitzEmbed.astro';
+
+export const siteBase = import.meta.env.BASE_URL + (import.meta.env.BASE_URL.endsWith('/') ? '' : '/');
+
+A **browser playground** is an online editor that runs a small project without asking you to install tools on your computer. The example below opens a basic JavaScript project in StackBlitz. Change the code and use its preview or console to see what happens.
+
+<StackBlitzEmbed
+	title="Repo School JavaScript playground"
+	embedUrl="https://stackblitz.com/edit/js?embed=1&file=index.js"
+/>
+
+Do not enter passwords, API keys, private source code, or other secrets in a public playground. Treat it as a third-party service: only experiment with code and data you are comfortable sharing.
+
+## Let GitHub check changes
+
+**GitHub Actions** is GitHub’s automation service. A workflow is a YAML file that describes steps to run after an event, such as pushing a change or opening a pull request.
+
+Save this example as `.github/workflows/ci.yml`:
+
+```yaml
+name: Check project
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests when available
+        run: npm test --if-present
+
+      - name: Build the project
+        run: npm run build
+```
+
+The workflow runs on pushes to `main` and on pull requests. It checks out the repository, installs Node.js, installs the exact dependency versions from the lockfile, runs a test script if the project defines one, and builds the project.
+
+`npm ci` requires a committed `package-lock.json` (or another supported npm lockfile) that matches `package.json`. If your project uses a different package manager, use its matching lockfile and install command instead. `npm test --if-present` allows projects without a test script; the build step still expects a `build` script.
+
+**Next:** <a href={`${siteBase}guides/create-and-publish/`}>Create and publish your first repository</a>, then experiment with your own CI workflow.

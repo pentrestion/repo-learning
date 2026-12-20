@@ -1,0 +1,69 @@
+---
+title: Create & Publish Your First Repo
+description: A safe first path from local files to a GitHub repository.
+---
+
+export const siteBase = import.meta.env.BASE_URL + (import.meta.env.BASE_URL.endsWith('/') ? '' : '/');
+
+This walkthrough uses **Git**, a tool that records changes to files, and **GitHub**, a website for hosting Git repositories. Run these commands in a terminal opened inside your project folder. Replace the sample URL with your own repository URL.
+
+## 1. Create a local repository
+
+```sh
+git init
+git status
+```
+
+`git init` starts tracking a project’s history in the current folder. `git status` is your regular check-in: it shows what Git sees and whether files are ready to save. On newer Git versions, the initial branch may already be named `main`; the next command makes that explicit.
+
+## 2. Choose files and save a first snapshot
+
+```sh
+git add .
+git status
+git commit -m "Add project files"
+git status
+```
+
+`git add .` stages (selects) the current changes for the next snapshot. Review the `git status` output before committing so you do not accidentally include local or sensitive files. `git commit` saves the staged snapshot with a short message. If Git asks you to identify yourself, configure your name and email with `git config --global user.name "Your Name"` and `git config --global user.email "you@example.com"`.
+
+> **Keep secrets out of Git.** Never commit passwords, API keys, access tokens, private keys, or other credentials. Add secret-bearing local files to `.gitignore` before staging. If you have already committed a secret, revoke or rotate it immediately; deleting it in a later commit does not erase it from history.
+
+## 3. Make the branch name `main`
+
+```sh
+git branch -M main
+git status
+```
+
+A **branch** is a named line of project history. This renames the current branch to `main`, the common default name used for a repository’s primary branch.
+
+## 4. Create an empty repository on GitHub
+
+On GitHub, choose **New repository**, give it a name, and choose whether it is public or private. For this first push, leave “Add a README,” “Add .gitignore,” and “Choose a license” unchecked: your local project already has its first commit, so the remote should start empty. Copy the HTTPS repository URL shown by GitHub.
+
+## 5. Connect and publish
+
+```sh
+git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
+git remote -v
+git push -u origin main
+git status
+```
+
+`git remote add origin` gives the hosted repository the nickname `origin`. `git remote -v` checks which URLs are connected. `git push -u origin main` sends your local `main` branch to GitHub and remembers the upstream branch, so later pushes can usually use `git push`.
+
+## If something goes wrong
+
+- **`remote origin already exists`:** inspect it first with `git remote -v`. If it points to the wrong repository, update it with `git remote set-url origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git`; otherwise, keep the existing remote.
+- **`src refspec main does not match any`:** there may not be a commit yet, or the branch may have another name. Run `git status` and `git log --oneline`; stage and commit your files, then rename the current branch with `git branch -M main`.
+- **Authentication failed:** sign in using GitHub’s supported credential manager or SSH setup. GitHub does not accept your account password as an HTTPS Git password. Never paste an access token into a command, file, chat, or repository.
+- **The remote contains work already:** this often happens when the new GitHub repo was initialized with a README or license. First inspect the remote and decide whether to merge its commit with your local history. Do not overwrite it blindly; ask a project maintainer if you are unsure.
+
+Do not use `git push --force` as a routine repair. It can replace commits other people need.
+
+## Check your work
+
+Visit the repository page on GitHub and confirm the files are there. Locally, `git status` should report a clean working tree. To publish later edits, use `git add <file>`, `git commit -m "Describe the change"`, and `git push`.
+
+**Next:** <a href={`${siteBase}guides/running-code/`}>Try a browser playground and learn about GitHub Actions</a>.

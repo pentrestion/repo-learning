@@ -1,0 +1,372 @@
+<section class="repo-explorer" id="repo-explorer">
+	<form class="repo-form">
+		<label for="repo-identifier">Public repository</label>
+		<p class="hint" id="repo-hint">Enter an owner/repository, for example <code>facebook/react</code>.</p>
+		<div class="form-row">
+			<input
+				id="repo-identifier"
+				name="repository"
+				type="text"
+				autocomplete="off"
+				autocapitalize="off"
+				spellcheck="false"
+				placeholder="owner/repository"
+				aria-describedby="repo-hint"
+				required
+			/>
+			<button type="submit">Inspect repository</button>
+		</div>
+	</form>
+	<p class="status" role="status" aria-live="polite" aria-atomic="true"></p>
+	<div class="results" role="region" aria-label="Repository contents"></div>
+</section>
+
+<script>
+	const root = document.querySelector<HTMLElement>('#repo-explorer');
+
+	if (root) {
+		const form = root.querySelector<HTMLFormElement>('.repo-form');
+		const input = root.querySelector<HTMLInputElement>('#repo-identifier');
+		const status = root.querySelector<HTMLParagraphElement>('.status');
+		const results = root.querySelector<HTMLDivElement>('.results');
+		const submitButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+		if (form && input && status && results && submitButton) {
+			const ownerPattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+			const repoPattern = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,99})$/;
+			const maxDepth = 5;
+
+			type Entry = {
+				name: string;
+				path: string;
+				type: 'dir' | 'file' | 'symlink' | 'submodule';
+			};
+
+			function setStatus(message: string, state: 'info' | 'error' = 'info') {
+				status.textContent = message;
+				status.dataset.state = state;
+			}
+
+			function isEntry(value: unknown): value is Entry {
+				if (!value || typeof value !== 'object') return false;
+				const entry = value as Record<string, unknown>;
+				return (
+					typeof entry.name === 'string' &&
+					entry.name.length > 0 &&
+					typeof entry.path === 'string' &&
+					entry.path.length > 0 &&
+					!entry.path.startsWith('/') &&
+					!entry.path.endsWith('/') &&
+					!entry.path.split('/').some((part) => part === '' || part === '.' || part === '..') &&
+					(entry.type === 'dir' ||
+						entry.type === 'file' ||
+						entry.type === 'symlink' ||
+						entry.type === 'submodule')
+				);
+			}
+
+			function apiUrl(owner: string, repo: string, path = '') {
+				const encodedPath = path
+					? `/${path.split('/').map((part) => encodeURIComponent(part)).join('/')}`
+					: '';
+				return `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents${encodedPath}`;
+			}
+
+			function showApiError(response: Response, owner: string, repo: string) {
+				if (response.status === 404) {
+					return `“${owner}/${repo}” was not found. Check the spelling; private repositories are not accessible here.`;
+				}
+				if (
+					response.status === 429 ||
+					(response.status === 403 && response.headers.get('X-RateLimit-Remaining') === '0')
+				) {
+					return 'GitHub’s unauthenticated API rate limit has been reached. Please wait a while and try again.';
+				}
+				if (response.status === 403) {
+					return 'GitHub denied this request. The public API may be rate-limited; please try again later.';
+				}
+				return `GitHub returned an error (${response.status}). Please try again later.`;
+			}
+
+			async function fetchDirectory(owner: string, repo: string, path = ''): Promise<Entry[]> {
+				const response = await fetch(apiUrl(owner, repo, path), {
+					headers: { Accept: 'application/vnd.github+json' },
+				});
+				if (!response.ok) throw new Error(showApiError(response, owner, repo));
+
+				let data: unknown;
+				try {
+					data = await response.json();
+				} catch {
+					throw new Error('GitHub returned a response that could not be read as JSON.');
+				}
+
+				if (!Array.isArray(data) || !data.every(isEntry)) {
+					throw new Error('GitHub returned an unexpected repository listing. Please try another repository.');
+				}
+				return data;
+			}
+
+			function fileUrl(owner: string, repo: string, path: string, type: Entry['type']) {
+				const encodedPath = path.split('/').map((part) => encodeURIComponent(part)).join('/');
+				const ref = type === 'submodule' ? 'tree' : 'blob';
+				return `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${ref}/HEAD/${encodedPath}`;
+			}
+
+			function makeEntryList(entries: Entry[], owner: string, repo: string, depth: number) {
+				const list = document.createElement('ul');
+				list.className = 'entry-list';
+
+				entries.sort((a, b) => {
+					if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
+					return a.name.localeCompare(b.name);
+				});
+
+				for (const entry of entries) {
+					const item = document.createElement('li');
+					item.className = entry.type === 'dir' ? 'directory-entry' : 'file-entry';
+
+					if (entry.type === 'file') {
+						const link = document.createElement('a');
+						link.textContent = entry.name;
+						link.href = fileUrl(owner, repo, entry.path, entry.type);
+						link.target = '_blank';
+						link.rel = 'noopener noreferrer';
+						link.setAttribute('aria-label', `${entry.name} (opens on GitHub in a new tab)`);
+						item.append(link);
+					} else {
+						const depthHere = depth + 1;
+						const button = document.createElement('button');
+						button.type = 'button';
+						button.className = 'folder-toggle';
+						button.textContent = `${entry.name}/`;
+						button.setAttribute('aria-expanded', 'false');
+
+						if (depthHere >= maxDepth) {
+							button.disabled = true;
+							button.setAttribute('aria-label', `${entry.name}, folder expansion limit reached`);
+						} else {
+							button.addEventListener('click', async () => {
+								const expanded = button.getAttribute('aria-expanded') === 'true';
+								const existing = item.querySelector<HTMLElement>('.nested-results');
+								if (expanded) {
+									button.setAttribute('aria-expanded', 'false');
+									existing?.remove();
+									return;
+								}
+								if (existing) {
+									existing.hidden = false;
+									button.setAttribute('aria-expanded', 'true');
+									return;
+								}
+
+								button.disabled = true;
+								setStatus(`Loading ${entry.path}…`);
+								try {
+									const children = await fetchDirectory(owner, repo, entry.path);
+									const nested = document.createElement('div');
+									nested.className = 'nested-results';
+									if (children.length === 0) {
+										const empty = document.createElement('p');
+										empty.className = 'empty-folder';
+										empty.textContent = 'This folder is empty.';
+										nested.append(empty);
+									} else {
+										nested.append(makeEntryList(children, owner, repo, depthHere));
+									}
+									item.append(nested);
+									button.setAttribute('aria-expanded', 'true');
+									setStatus(`Loaded ${entry.path}.`);
+								} catch (error) {
+									setStatus(error instanceof Error ? error.message : 'Could not load this folder.', 'error');
+								} finally {
+									button.disabled = false;
+								}
+							});
+						}
+						item.append(button);
+						if (depthHere >= maxDepth) {
+							const note = document.createElement('span');
+							note.className = 'depth-note';
+							note.textContent = ' (depth limit)';
+							item.append(note);
+						}
+					}
+
+					list.append(item);
+				}
+				return list;
+			}
+
+			form.addEventListener('submit', async (event) => {
+				event.preventDefault();
+				const value = input.value.trim();
+				const match = /^([^/]+)\/([^/]+)$/.exec(value);
+				if (!match || !ownerPattern.test(match[1]) || !repoPattern.test(match[2])) {
+					results.replaceChildren();
+					setStatus('Enter a valid owner/repository identifier, such as facebook/react.', 'error');
+					input.focus();
+					return;
+				}
+
+				const [, owner, repo] = match;
+				submitButton.disabled = true;
+				results.replaceChildren();
+				root.setAttribute('aria-busy', 'true');
+				setStatus(`Loading ${owner}/${repo} from GitHub…`);
+				try {
+					const entries = await fetchDirectory(owner, repo);
+					if (entries.length === 0) {
+						setStatus(`${owner}/${repo} has no files in its root folder.`);
+					} else {
+						const heading = document.createElement('h3');
+						heading.textContent = `${owner}/${repo}`;
+						results.append(heading, makeEntryList(entries, owner, repo, 0));
+						setStatus(`Showing the root of ${owner}/${repo}. Open a folder to load its contents.`);
+					}
+				} catch (error) {
+					setStatus(
+						error instanceof TypeError
+							? 'Could not connect to GitHub. Check your internet connection and try again.'
+							: error instanceof Error
+								? error.message
+								: 'Could not load this repository. Please try again.',
+						'error',
+					);
+				} finally {
+					submitButton.disabled = false;
+					root.removeAttribute('aria-busy');
+				}
+			});
+		}
+	}
+</script>
+
+<style>
+	.repo-explorer {
+		margin: 1.5rem 0;
+		padding: clamp(1rem, 3vw, 1.5rem);
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		background: var(--sl-color-bg-nav);
+	}
+
+	label {
+		display: block;
+		margin-bottom: 0.25rem;
+		font-weight: 700;
+	}
+
+	.hint {
+		margin: 0 0 0.75rem;
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-sm);
+	}
+
+	.form-row {
+		display: flex;
+		gap: 0.6rem;
+	}
+
+	input {
+		flex: 1;
+		min-width: 0;
+		border: 1px solid var(--sl-color-gray-4);
+		border-radius: 0.4rem;
+		padding: 0.65rem 0.75rem;
+		background: var(--sl-color-bg);
+		color: var(--sl-color-text);
+		font: inherit;
+	}
+
+	button {
+		border: 1px solid var(--sl-color-accent);
+		border-radius: 0.4rem;
+		padding: 0.6rem 0.85rem;
+		background: var(--sl-color-accent);
+		color: var(--sl-color-text-invert);
+		font: inherit;
+		font-weight: 650;
+		cursor: pointer;
+	}
+
+	button:disabled {
+		cursor: not-allowed;
+		opacity: 0.65;
+	}
+
+	button:focus-visible,
+	input:focus-visible,
+	a:focus-visible {
+		outline: 3px solid var(--sl-color-text-accent);
+		outline-offset: 3px;
+	}
+
+	.status {
+		min-height: 1.5em;
+		margin: 0.9rem 0;
+		font-size: var(--sl-text-sm);
+	}
+
+	.status[data-state='error'] {
+		color: var(--sl-color-red);
+	}
+
+	.results h3 {
+		margin: 1rem 0 0.5rem;
+		font-size: var(--sl-text-lg);
+	}
+
+	.entry-list {
+		margin: 0;
+		padding-inline-start: 1.5rem;
+	}
+
+	.entry-list li {
+		margin: 0.25rem 0;
+	}
+
+	.folder-toggle {
+		border: 0;
+		padding: 0;
+		background: transparent;
+		color: var(--sl-color-text-accent);
+		font-weight: 600;
+		text-align: start;
+	}
+
+	.folder-toggle:hover,
+	a:hover {
+		text-decoration: underline;
+	}
+
+	.depth-note {
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-xs);
+	}
+
+	.nested-results {
+		margin-inline-start: 0.4rem;
+		padding-inline-start: 0.4rem;
+		border-inline-start: 1px solid var(--sl-color-gray-5);
+	}
+
+	.empty-folder {
+		margin: 0.35rem 0;
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-sm);
+	}
+
+	@media (max-width: 38rem) {
+		.form-row {
+			flex-direction: column;
+			align-items: stretch;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		* {
+			scroll-behavior: auto !important;
+		}
+	}
+</style>

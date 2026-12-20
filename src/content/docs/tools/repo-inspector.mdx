@@ -1,0 +1,14 @@
+---
+title: Live Repo Inspector
+description: Browse the top-level files and folders of a public GitHub repository.
+---
+
+import RepoExplorer from '../../../components/RepoExplorer.astro';
+
+The inspector calls GitHub’s public **Contents REST API** when you enter an `owner/repository` identifier, such as `facebook/react`. It loads the repository’s top-level files and folders first. Select a folder to fetch just that folder; it does not download the entire repository.
+
+Only public repositories are available. Private repositories need authentication, and this learning tool intentionally does not ask for or embed an API token. GitHub limits unauthenticated API requests, so you may need to wait before trying again if you reach that limit.
+
+<RepoExplorer />
+
+File names link to GitHub in a new tab. Folder buttons can be operated with a keyboard, and status messages explain loading and errors. The inspector stops expanding after a few nested levels to keep browsing responsive.
